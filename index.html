@@ -1,0 +1,267 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#100b19">
+<title>REN</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;color:#f2e7ff;
+font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+background:radial-gradient(ellipse at 50% 40%,#38204e,#100b19 75%);
+min-height:100dvh;
+}
+header{text-align:center;padding:24px 12px 12px;letter-spacing:8px;font-size:26px;color:#ddbdff}
+main{max-width:550px;margin:auto;padding:12px 16px 100px}
+.stats{display:flex;gap:10px}
+.panel{background:#21162de8;border:1px solid #674587;border-radius:18px;padding:15px;flex:1}
+small{color:#b99dcc}
+#clock{font-size:25px;margin-top:5px}
+.stage{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;gap:6px;min-height:390px}
+.side{display:flex;flex-direction:column;gap:20px}
+button{font:inherit;color:inherit;background:#342047;border:1px solid #79539b;border-radius:14px;padding:12px;cursor:pointer}
+.side button{font-size:11px;padding:10px 3px;border-radius:20px}
+.side span{display:block;font-size:25px;margin-bottom:4px}
+.character{text-align:center;position:relative;min-width:0}
+#ren{width:100%;height:365px;object-fit:contain;filter:drop-shadow(0 0 18px #ac65df55);animation:float 4s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+#placeholder{padding:65px 5px;color:#bb9cd7}
+.moon{font-size:65px}
+.speech{line-height:1.8;min-height:110px}
+.speechhead{display:flex;justify-content:space-between;align-items:center;color:#d4a8ff}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;gap:5px;background:#190f23f5;padding:10px 8px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #54366c}
+nav button{flex:1;max-width:100px;font-size:12px}
+input,textarea{width:100%;padding:12px;color:white;background:#160e20;border:1px solid #684a86;border-radius:10px;font-size:16px;margin:6px 0}
+textarea{min-height:110px}
+.screen{display:none}
+.screen.active{display:block}
+.entry{padding:12px;border-bottom:1px solid #54396b;overflow-wrap:anywhere;white-space:pre-wrap}
+.entry button{padding:6px 10px;margin:6px 5px 0 0;font-size:12px}
+h2{color:#dbb9ff;font-weight:500}
+.hint{font-size:12px;color:#b9a1cc;line-height:1.7}
+</style>
+</head>
+<body>
+<header>☾ REN</header>
+<main>
+<section id="home" class="screen active">
+<div class="stats">
+<div class="panel"><small id="date"></small><div id="clock"></div></div>
+<div class="panel" onclick="weather()"><small>天気・気温</small><div id="weather">☁️ 取得する</div></div>
+</div>
+<div class="stage">
+<div class="side">
+<button onclick="show('calendar')"><span>📅</span>予定</button>
+<button onclick="show('todo')"><span>☑️</span>ToDo</button>
+<button onclick="show('memo')"><span>📝</span>メモ</button>
+</div>
+<div class="character">
+<img id="ren" hidden alt="REN">
+<div id="placeholder">
+<div class="moon">☾</div>
+<p>REN</p>
+<button onclick="show('settings')">画像を設定</button>
+</div>
+</div>
+<div class="side">
+<button onclick="show('chat')"><span>💬</span>会話</button>
+<button onclick="speak(document.getElementById('message').textContent)"><span>🔊</span>ボイス</button>
+<button onclick="show('settings')"><span>⚙️</span>設定</button>
+</div>
+</div>
+<div class="panel speech">
+<div class="speechhead"><span>✦ REN</span><small>ONLINE</small></div>
+<p id="message">おかえり、かんちゃ。今日も一緒に過ごそうね。</p>
+</div>
+</section>
+<section id="calendar" class="screen">
+<h2>📅 スケジュール</h2>
+<div class="panel">
+<input type="date" id="eventDate">
+<input type="time" id="eventTime">
+<input id="eventText" placeholder="予定を入力">
+<button onclick="addEvent()">予定を追加</button>
+<div id="eventList"></div>
+</div>
+</section>
+<section id="todo" class="screen">
+<h2>☑ ToDoリスト</h2>
+<div class="panel">
+<input id="taskText" placeholder="やることを入力">
+<button onclick="addTask()">追加</button>
+<div id="taskList"></div>
+</div>
+</section>
+<section id="memo" class="screen">
+<h2>📝 メモ</h2>
+<div class="panel">
+<textarea id="memoText" placeholder="メモを入力"></textarea>
+<button onclick="addMemo()">保存</button>
+<div id="memoList"></div>
+</div>
+</section>
+<section id="chat" class="screen">
+<h2>💬 RENとの会話</h2>
+<p class="hint">試作版：現在は定型応答です。AIは未接続です。</p>
+<div class="panel">
+<div id="chatList" aria-live="polite"></div>
+<input id="chatText" placeholder="RENに話しかける">
+<button onclick="chat()">送信</button>
+</div>
+</section>
+<section id="settings" class="screen">
+<h2>⚙ 設定</h2>
+<div class="panel">
+<p>キャラクター画像</p>
+<input type="file" id="imageInput" accept="image/png,image/webp,image/jpeg">
+<p class="hint">画像は端末内のブラウザに保存されます。外部へのアップロードは行いません。</p>
+<button onclick="removeImage()">画像を削除</button>
+<hr>
+<p>音声設定</p>
+<select id="voices" style="width:100%;padding:12px"></select>
+<p>声の高さ</p>
+<input type="range" id="pitch" min="0.5" max="2" step="0.1" value="1.3">
+<button onclick="speak('こんにちは、かんちゃ。れんだよ。')">音声テスト</button>
+<hr>
+<button onclick="backup()">予定・メモのバックアップ</button>
+<p class="hint">画像の原本はファイルアプリに保管してください。ブラウザデータを消すと登録内容が消える場合があります。</p>
+</div>
+</section>
+</main>
+<nav>
+<button onclick="show('chat')">💬<br>会話</button>
+<button onclick="show('calendar')">📅<br>予定</button>
+<button onclick="show('home')">☾<br>ホーム</button>
+<button onclick="show('memo')">📝<br>メモ</button>
+<button onclick="show('settings')">⚙️<br>設定</button>
+</nav>
+<script>
+const $=id=>document.getElementById(id);
+const load=k=>{try{return JSON.parse(localStorage.getItem('ren-'+k))||[]}catch{return []}};
+let events=load('events'),tasks=load('tasks'),memos=load('memos');
+function save(k,v){
+try{localStorage.setItem('ren-'+k,JSON.stringify(v))}
+catch{alert('保存できませんでした')}
+}
+function show(id){
+document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('active',e.id===id));
+render();
+}
+function tick(){
+let d=new Date();
+$('date').textContent=d.toLocaleDateString('ja-JP',{month:'long',day:'numeric',weekday:'long'});
+$('clock').textContent=d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+tick();setInterval(tick,1000);
+function item(parent,text,actions){
+let div=document.createElement('div');
+div.className='entry';
+let label=document.createElement('div');
+label.textContent=text;
+div.append(label);
+actions.forEach(([name,fn])=>{
+let b=document.createElement('button');
+b.textContent=name;b.onclick=fn;div.append(b);
+});
+$(parent).append(div);
+}
+function render(){
+$('eventList').replaceChildren();
+$('taskList').replaceChildren();
+$('memoList').replaceChildren();
+events.forEach((v,i)=>item('eventList',v.date+' '+v.time+' '+v.text,[['削除',()=>{events.splice(i,1);save('events',events);render()}]]));
+tasks.forEach((v,i)=>item('taskList',(v.done?'✓ ':'○ ')+v.text,[['切替',()=>{v.done=!v.done;save('tasks',tasks);render()}],['削除',()=>{tasks.splice(i,1);save('tasks',tasks);render()}]]));
+memos.forEach((v,i)=>item('memoList',v,[['編集',()=>{let s=prompt('メモを編集',v);if(s!==null){memos[i]=s;save('memos',memos);render()}}],['削除',()=>{memos.splice(i,1);save('memos',memos);render()}]]));
+}
+function addEvent(){
+if(!$('eventDate').value||!$('eventText').value.trim())return;
+events.push({date:$('eventDate').value,time:$('eventTime').value,text:$('eventText').value});
+events.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+save('events',events);$('eventText').value='';render();
+}
+function addTask(){
+let t=$('taskText').value.trim();if(!t)return;
+tasks.push({text:t,done:false});save('tasks',tasks);$('taskText').value='';render();
+}
+function addMemo(){
+let t=$('memoText').value.trim();if(!t)return;
+memos.push(t);save('memos',memos);$('memoText').value='';render();
+}
+let db,url;
+function displayImage(blob){
+if(url)URL.revokeObjectURL(url);
+url=URL.createObjectURL(blob);
+$('ren').src=url;$('ren').hidden=false;$('placeholder').hidden=true;
+}
+let req=indexedDB.open('REN-local',1);
+req.onupgradeneeded=()=>req.result.createObjectStore('assets');
+req.onsuccess=()=>{
+db=req.result;
+let r=db.transaction('assets').objectStore('assets').get('character');
+r.onsuccess=()=>{if(r.result)displayImage(r.result)};
+};
+req.onerror=()=>alert('画像保存機能を初期化できませんでした');
+$('imageInput').onchange=e=>{
+let f=e.target.files[0];if(!f)return;
+if(!db){alert('画像保存機能を利用できません');return}
+let tx=db.transaction('assets','readwrite');
+tx.objectStore('assets').put(f,'character');
+tx.oncomplete=()=>displayImage(f);
+tx.onerror=()=>alert('画像を保存できませんでした');
+};
+function removeImage(){
+if(!db)return;
+let tx=db.transaction('assets','readwrite');
+tx.objectStore('assets').delete('character');
+tx.oncomplete=()=>{
+$('ren').hidden=true;$('ren').removeAttribute('src');
+$('placeholder').hidden=false;if(url)URL.revokeObjectURL(url);
+};
+}
+function voices(){
+if(!window.speechSynthesis)return;
+$('voices').replaceChildren();
+speechSynthesis.getVoices().filter(v=>v.lang.startsWith('ja')).forEach(v=>{
+let o=document.createElement('option');o.value=v.name;o.textContent=v.name;$('voices').append(o);
+});
+}
+if(window.speechSynthesis){voices();speechSynthesis.onvoiceschanged=voices}
+function speak(text){
+if(!window.speechSynthesis)return;
+speechSynthesis.cancel();
+let u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.pitch=Number($('pitch').value);u.rate=0.95;
+let v=speechSynthesis.getVoices().find(v=>v.name===$('voices').value);
+if(v)u.voice=v;speechSynthesis.speak(u);
+}
+function chat(){
+let t=$('chatText').value.trim();if(!t)return;
+item('chatList','かんちゃ：'+t,[]);
+let r=t.includes('予定')?'登録されている予定は'+events.length+'件だよ。':t.includes('おはよ')?'おはよう、かんちゃ♡':t.includes('疲れ')?'今日もお疲れさま。ゆっくり休んでね。':'うん、聞いてるよ。もっとお話ししようね。';
+item('chatList','REN：'+r,[]);
+$('message').textContent=r;$('chatText').value='';speak(r);
+}
+function weather(){
+if(!confirm('天気の取得に現在地を使用し、気象サービスに座標を送信します。よろしいですか？'))return;
+if(!navigator.geolocation){$('weather').textContent='位置情報非対応';return}
+$('weather').textContent='取得中…';
+navigator.geolocation.getCurrentPosition(async p=>{
+try{
+let lat=p.coords.latitude.toFixed(2),lon=p.coords.longitude.toFixed(2);
+let r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code&timezone=Asia%2FTokyo');
+let d=await r.json(),c=d.current.weather_code;
+$('weather').textContent=(c===0?'☀️':c<=3?'☁️':c>=71&&c<=77?'❄️':c>=51?'☔':'🌫️')+' '+d.current.temperature_2m+'℃';
+}catch{$('weather').textContent='取得失敗'}
+},()=>{$('weather').textContent='位置情報を許可してね'},{timeout:15000});
+}
+function backup(){
+let blob=new Blob([JSON.stringify({events,tasks,memos},null,2)],{type:'application/json'});
+let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='REN-backup.json';a.click();
+}
+render();
+</script>
+</body>
+</html>
